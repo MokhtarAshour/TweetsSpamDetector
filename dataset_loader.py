@@ -1,0 +1,50 @@
+import pandas
+import numpy
+import ast
+import re
+import os
+
+spam_tweets_file_path = '../Datasets/Twitter-1KS-10KN-data/Twitter-1KS-10KN-data/MalData/tweets.txt'
+normal_tweets_file_path = '../Datasets/Twitter-1KS-10KN-data/Twitter-1KS-10KN-data/NormalData/tweets.txt'
+
+die_free_live_hard_spam_tweets_DF_file = 'die_free_live_hard_spamTweetsDF.tsv'
+die_free_live_hard_normal_tweets_DF_file = 'die_free_live_hard_normalTweetsDF.tsv'
+
+def read_die_free_live_hard_data(filePath):
+    data = []
+    with open(filePath, encoding='utf-8') as fi:
+        for line in fi:
+            line = line.replace('\\r', ' ').replace('\\n', ' ')
+            i = re.sub('(\d+)L', r'\1', line)       # remove L suffix
+            j = re.sub('(?<=,\s)u(?=\')', '', i)    # remove u prefix
+            data.append(ast.literal_eval(j))
+    return data
+
+def load_die_free_live_hard_data():
+    #loading spam data
+    if(os.path.isfile(die_free_live_hard_spam_tweets_DF_file)):
+        spamDF = pandas.read_csv(die_free_live_hard_spam_tweets_DF_file, sep='\t', header=0)
+    else:
+        spamData = read_die_free_live_hard_data(spam_tweets_file_path)
+        spamDF = pandas.DataFrame(spamData, columns=['tweet_id', 'user_id', 'tweet creation time', 'favourited', 'in_reply_to_status_id', 'in_reply_to_user_id', 'in_reply_to_screen_name', 'latitude', 'longitude', 'source', 'retweet', 'truncated', 'text', 'retweet_count', 'hash_tag', 'mention_users'])
+        spamDF.to_csv(die_free_live_hard_spam_tweets_DF_file, sep='\t', encoding='utf-8')
+    #adding a column for spam class
+    dataLength = len(spamDF['tweet_id'])
+    spamDF = spamDF.assign(label = pandas.Series(numpy.zeros((dataLength,), dtype=numpy.int)))
+
+
+    #loading normal data
+    if(os.path.isfile(die_free_live_hard_normal_tweets_DF_file)):
+        nomralDF = pandas.read_csv(die_free_live_hard_normal_tweets_DF_file, sep='\t', header=0)
+    else:    
+        normalData = read_die_free_live_hard_data(normal_tweets_file_path)
+        nomralDF = pandas.DataFrame(normalData, columns=['tweet_id', 'user_id', 'tweet creation time', 'favourited', 'in_reply_to_status_id', 'in_reply_to_user_id', 'in_reply_to_screen_name', 'latitude', 'longitude', 'source', 'retweet', 'truncated', 'text'])
+        nomralDF.to_csv(die_free_live_hard_normal_tweets_DF_file, sep='\t', encoding='utf-8')
+    #adding class for normal data
+    dataLength = len(nomralDF['tweet_id'])
+    nomralDF = nomralDF.assign(label = pandas.Series(numpy.ones((dataLength,), dtype=numpy.int)))
+
+
+    #merging data in one DF
+    allData = pandas.concat([nomralDF.filter(['text','label'], axis=1), spamDF.filter(['text', 'label'], axis = 1)])
+    return allData
