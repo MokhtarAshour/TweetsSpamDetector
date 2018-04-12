@@ -23,7 +23,7 @@ def read_die_free_live_hard_data(filePath):
             data.append(ast.literal_eval(j))
     return data
 
-def load_die_free_live_hard_data(frac = 100000):
+def load_die_free_live_hard_data(frac = 50000, dropDuplicateUsers = False):
     #loading spam data
     if(os.path.isfile(die_free_live_hard_spam_tweets_DF_file)):
         spamDF = pandas.read_csv(die_free_live_hard_spam_tweets_DF_file, sep='\t', header=0)
@@ -47,13 +47,20 @@ def load_die_free_live_hard_data(frac = 100000):
     dataLength = len(nomralDF['tweet_id'])
     nomralDF = nomralDF.assign(label = pandas.Series(numpy.ones((dataLength,), dtype=numpy.int)))
 
+    if(dropDuplicateUsers):
+        nomralDF.drop_duplicates('user_id', inplace=True)
+        spamDF.drop_duplicates('user_id', inplace=True)
 
     #merging data in one DF
     allData = pandas.concat([nomralDF.filter(['text','label'], axis=1), spamDF.filter(['text', 'label'], axis = 1)])
-    return allData.sample(n = frac)
+
+    if(allData.shape[0] > frac):
+        return allData.sample(n = frac)
+
+    return allData
 
 
-def load_honeypot_2011_data(frac = 100000):
+def load_honeypot_2011_data(frac = 50000, dropDuplicateUsers = False):
     #loading spam data
     if(os.path.isfile(honeypot_2011_spam_tweets_DF_file)):
         spamDF = pandas.read_csv(honeypot_2011_spam_tweets_DF_file, sep='\t', header=None, names = ['user_id', 'tweet_id', 'text', 'tweet_creation_time'])
@@ -71,7 +78,21 @@ def load_honeypot_2011_data(frac = 100000):
     dataLength = len(nomralDF['tweet_id'])
     nomralDF = nomralDF.assign(label = pandas.Series(numpy.ones((dataLength,), dtype=numpy.int)))
 
+    if(dropDuplicateUsers):
+        nomralDF.drop_duplicates('user_id', inplace=True)
+        spamDF.drop_duplicates('user_id', inplace=True)
+
     #merging data in one DF
     allData = pandas.concat([nomralDF.filter(['text','label'], axis=1), spamDF.filter(['text', 'label'], axis = 1)])
     allData = allData[pandas.notnull(allData.text)]
-    return allData.sample(n = frac)
+
+    if(allData.shape[0] > frac):
+        return allData.sample(n = frac)
+
+    return allData
+
+def load_mixed_data_pool():
+    dieFreeLiveHardDF = load_die_free_live_hard_data(dropDuplicateUsers=True)
+    honeypot2011DF = load_honeypot_2011_data(dropDuplicateUsers=True)
+
+    return dieFreeLiveHardDF.append(honeypot2011DF, ignore_index=True)

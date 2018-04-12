@@ -3,14 +3,14 @@
 ###
 
 import time
-from dataset_loader import load_honeypot_2011_data
+import dataset_loader
 
 import pandas as pd # provide sql-like data manipulation tools. very handy.
 import numpy as np # high dimensional vector computing library.
 
 print("Loading data " + time.ctime())
 
-allData = load_honeypot_2011_data(1000000)
+allData =dataset_loader.load_mixed_data_pool()
 
 print("Finished Loading data " + time.ctime())
 
