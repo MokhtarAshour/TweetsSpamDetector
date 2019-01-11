@@ -1,5 +1,6 @@
 import sys
 import numpy
+from itertools import chain
 
 from tqdm import tqdm
 tqdm.pandas(desc="progress-bar", file=sys.stdout)
@@ -13,6 +14,7 @@ LabeledSentence = gensim.models.doc2vec.LabeledSentence
 #################################### Text processing Functions ########################################
 def labelizeTweets(tweets, label_type):
     labelized = []
+
     for i,v in tqdm(enumerate(tweets)):
         label = '%s_%s'%(label_type,i)
         labelized.append(LabeledSentence(v, [label]))
@@ -31,11 +33,11 @@ def tokenize(tweet):
         outTokens = []
         for token in tokens:
             if(token.startswith('@')):
-                outTokens.append("<user>")
+                continue#outTokens.append("<user>")
             elif(token.startswith('#')):
-                outTokens.append("<hashtag>")
+                continue#outTokens.append("<hashtag>")
             elif(token.startswith('http')):
-                outTokens.append("<url>")
+                continue#outTokens.append("<url>")
             else:
                 outTokens.append(token)
         return outTokens
@@ -66,7 +68,36 @@ def buildWordVector(tokens, size, w2v_model, tfidf):
         vec /= count
     return vec
 
+def buildTweetVector(tokens, vector_size, w2v_model, max_tweet_length = 15):
+    size = vector_size * max_tweet_length
+    tweet_vector = numpy.zeros((max_tweet_length, vector_size))
+
+    for t, token in enumerate(tokens):
+        if t >= max_tweet_length:
+            break
+        if token not in w2v_model:
+            continue       
+        tweet_vector[t, :] = w2v_model[token]
+
+    flattened_vector = numpy.array(list(chain.from_iterable(tweet_vector)))
+    return flattened_vector.reshape((1, size))
+
+def buildTweetsVector(tweets, w2v_model, max_tweet_length = 15, vector_size = 200):
+    samples_vecs_w2v = numpy.zeros((len(tweets), max_tweet_length, vector_size))
+    i = 0
+    for tokens in tqdm(map(lambda x: x.words, tweets)):
+        for t, token in enumerate(tokens):
+            if t >= max_tweet_length:
+                break
+            if token not in w2v_model:
+                continue
+            samples_vecs_w2v[i, t, :] = w2v_model[token]
+        i = i + 1
+    return samples_vecs_w2v
+
+
 def build_tweet_scaled_vec(samples, w2v_model, tfidf, n_dim):
     from sklearn.preprocessing import scale
     samples_vecs_w2v = numpy.concatenate([buildWordVector(z, n_dim, w2v_model, tfidf) for z in tqdm(map(lambda x: x.words, samples))])
+    #samples_vecs_w2v = numpy.concatenate([buildTweetVector(z, n_dim, w2v_model) for z in tqdm(map(lambda x: x.words, samples))])
     return scale(samples_vecs_w2v)

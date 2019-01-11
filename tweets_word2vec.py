@@ -13,7 +13,7 @@ from tqdm import tqdm
 tqdm.pandas(desc="progress-bar", file=sys.stdout)
 
 print("Loading data " + time.ctime())
-allData = dataset_loader.load_mixed_data_pool()
+allData = dataset_loader.load_honeypot_2011_data(dropDuplicateUsers=True)
 print("Finished Loading data " + time.ctime())
 
 # examine the class distribution
@@ -28,7 +28,7 @@ y = allData.label
 
 # split X and y into training and testing sets
 from sklearn.model_selection import train_test_split
-X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.2)
+X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.6)
 
 X_train = tweets_preprocessing.labelizeTweets(X_train, 'TRAIN')
 X_test = tweets_preprocessing.labelizeTweets(X_test, 'TEST')
@@ -48,17 +48,21 @@ tweet_w2v.train([x.words for x in X_train], total_examples=tweet_w2v.corpus_coun
 print(tweet_w2v.most_similar('good'))
 
 tfidf = tweets_preprocessing.build_tfidf(X_train)
+max_tweet_length = 15
 
-# Building tweet vec from words vecs and scaling features
 train_vecs_w2v = tweets_preprocessing.build_tweet_scaled_vec(X_train, tweet_w2v, tfidf, n_dim)
 test_vecs_w2v = tweets_preprocessing.build_tweet_scaled_vec(X_test, tweet_w2v, tfidf, n_dim)
 
 # Classification
-from sklearn.linear_model import LogisticRegression
-classifier = LogisticRegression()
+# from sklearn.linear_model import LogisticRegression
+# classifier = LogisticRegression()
 
-# from sklearn.ensemble import RandomForestClassifier
-# classifier = RandomForestClassifier()
+from sklearn.ensemble import RandomForestClassifier
+classifier = RandomForestClassifier(n_estimators=100)
+
+# from sklearn.ensemble import AdaBoostClassifier
+# classifier = AdaBoostClassifier(algorithm='SAMME.R', base_estimator=None,
+#           learning_rate=0.8, n_estimators=100, random_state=None)
 
 print("Training " + time.ctime())
 classifier.fit(train_vecs_w2v, y_train)
@@ -72,7 +76,7 @@ print("Finished Predecting " + time.ctime())
 ############################## seq2seq model ##################################
 # import keras
 # classifier = keras.Sequential()
-# classifier.add(keras.layers.Dense(32, activation='relu', input_dim=200))
+# classifier.add(keras.layers.Dense(32, activation='relu', input_dim=3000))
 # classifier.add(keras.layers.Dense(1, activation='sigmoid'))
 # classifier.compile(optimizer='rmsprop',
 #               loss='binary_crossentropy',
@@ -87,13 +91,95 @@ print("Finished Predecting " + time.ctime())
 # print("Predecting " + time.ctime())
 # y_pred_class = classifier.predict_classes(test_vecs_w2v)
 # print("Finished Predecting " + time.ctime())
+# ###############################################################################
+
+# from keras.callbacks import EarlyStopping
+# from keras.models import Sequential
+# from keras.layers.core import Dense, Dropout, Flatten
+# from keras.layers.convolutional import Conv1D
+# from keras.optimizers import Adam
+
+# # Keras convolutional model
+# batch_size = 32
+# nb_epochs = 100
+
+# model = Sequential()
+
+# model.add(Conv1D(32, kernel_size=3, activation='elu', padding='same', input_shape=(max_tweet_length, n_dim)))
+# model.add(Conv1D(32, kernel_size=3, activation='elu', padding='same'))
+# model.add(Conv1D(32, kernel_size=3, activation='elu', padding='same'))
+# model.add(Conv1D(32, kernel_size=3, activation='elu', padding='same'))
+# model.add(Dropout(0.25))
+
+# model.add(Conv1D(32, kernel_size=2, activation='elu', padding='same'))
+# model.add(Conv1D(32, kernel_size=2, activation='elu', padding='same'))
+# model.add(Conv1D(32, kernel_size=2, activation='elu', padding='same'))
+# model.add(Conv1D(32, kernel_size=2, activation='elu', padding='same'))
+# model.add(Dropout(0.25))
+
+# model.add(Flatten())
+
+# model.add(Dense(256, activation='tanh'))
+# model.add(Dense(256, activation='tanh'))
+# model.add(Dropout(0.5))
+
+# model.add(Dense(1, activation='sigmoid'))
+
+# # Compile the model
+# model.compile(loss='binary_crossentropy',
+#               optimizer=Adam(lr=0.0001, decay=1e-6),
+#               metrics=['accuracy'])
+
+# # Fit the model
+# model.fit(train_vecs_w2v, y_train,
+#           batch_size=batch_size,
+#           shuffle=True,
+#           epochs=nb_epochs)
+
+# print("Predecting " + time.ctime())
+# y_pred_class = model.predict_classes(test_vecs_w2v)
+# print("Finished Predecting " + time.ctime())
 ###############################################################################
+# from keras.preprocessing import sequence
+# from keras.models import Sequential
+# from keras.layers import Dense, Dropout, Embedding, LSTM, Bidirectional
 
+# nb_epochs = 4
+# max_features = 20000
+# # cut texts after this number of words
+# # (among top max_features most common words)
+# maxlen = 200
+# batch_size = 32
 
+# model = Sequential()
+# model.add(Dense(32, activation='relu', input_dim=200))
+# model.add(Embedding(50000, 128, input_length=maxlen))
+# model.add(Bidirectional(LSTM(64)))
+# model.add(Dropout(0.5))
+# model.add(Dense(1, activation='sigmoid'))
+
+# # try using different optimizers and different optimizer configs
+# model.compile('adam', 'binary_crossentropy', metrics=['accuracy'])
+
+# print('Train...')
+# # Fit the model
+# model.fit(train_vecs_w2v, y_train,
+#           batch_size=batch_size,
+#           shuffle=True,
+#           epochs=nb_epochs)
+
+# print("Predecting " + time.ctime())
+# y_pred_class = model.predict_classes(test_vecs_w2v)
+# print("Finished Predecting " + time.ctime())
+###############################################################################
 # calculate accuracy
 from sklearn import metrics
-accu = metrics.accuracy_score(y_test, y_pred_class)
-f1 = metrics.f1_score(y_test, y_pred_class)
+precision, recall, f_score, support = metrics.precision_recall_fscore_support(y_test, y_pred_class, average='weighted')
+print({
+        "precision": precision,
+        "recall": recall,
+        "f_measure": f_score,
+        "support": support
+    })
 
-print (accu)
-print (f1)
+print(metrics.classification_report(y_test, y_pred_class, digits=4))

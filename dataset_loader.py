@@ -3,6 +3,7 @@ import numpy
 import ast
 import re
 import os
+import csv
 
 die_free_live_hard_spam_tweets_file_path = '../Datasets/Twitter-1KS-10KN-data/Twitter-1KS-10KN-data/MalData/tweets.txt'
 die_free_live_hard_normal_tweets_file_path = '../Datasets/Twitter-1KS-10KN-data/Twitter-1KS-10KN-data/NormalData/tweets.txt'
@@ -48,6 +49,9 @@ def load_die_free_live_hard_data(frac = 50000, dropDuplicateUsers = False):
     nomralDF = nomralDF.assign(label = pandas.Series(numpy.ones((dataLength,), dtype=numpy.int)))
 
     if(dropDuplicateUsers):
+        from sklearn.utils import shuffle
+        nomralDF = shuffle(nomralDF)
+        spamDF = shuffle(spamDF)
         nomralDF.drop_duplicates('user_id', inplace=True)
         spamDF.drop_duplicates('user_id', inplace=True)
 
@@ -63,7 +67,7 @@ def load_die_free_live_hard_data(frac = 50000, dropDuplicateUsers = False):
 def load_honeypot_2011_data(frac = 50000, dropDuplicateUsers = False):
     #loading spam data
     if(os.path.isfile(honeypot_2011_spam_tweets_DF_file)):
-        spamDF = pandas.read_csv(honeypot_2011_spam_tweets_DF_file, sep='\t', header=None, names = ['user_id', 'tweet_id', 'text', 'tweet_creation_time'])
+        spamDF = pandas.read_csv(honeypot_2011_spam_tweets_DF_file, sep='\t', quoting=csv.QUOTE_NONE, header=None, names = ['user_id', 'tweet_id', 'text', 'tweet_creation_time'])
 
     #adding a column for spam class
     dataLength = len(spamDF['tweet_id'])
@@ -72,13 +76,16 @@ def load_honeypot_2011_data(frac = 50000, dropDuplicateUsers = False):
 
     #loading normal data
     if(os.path.isfile(honeypot_2011_normal_tweets_DF_file)):
-        nomralDF = pandas.read_csv(honeypot_2011_normal_tweets_DF_file, sep='\t', header=None, names = ['user_id', 'tweet_id', 'text', 'tweet_creation_time'])
+        nomralDF = pandas.read_csv(honeypot_2011_normal_tweets_DF_file, sep='\t', quoting=csv.QUOTE_NONE, header=None, names = ['user_id', 'tweet_id', 'text', 'tweet_creation_time'])
 
     #adding class for normal data
     dataLength = len(nomralDF['tweet_id'])
     nomralDF = nomralDF.assign(label = pandas.Series(numpy.ones((dataLength,), dtype=numpy.int)))
 
     if(dropDuplicateUsers):
+        from sklearn.utils import shuffle
+        nomralDF = shuffle(nomralDF)
+        spamDF = shuffle(spamDF)
         nomralDF.drop_duplicates('user_id', inplace=True)
         spamDF.drop_duplicates('user_id', inplace=True)
 
@@ -90,9 +97,3 @@ def load_honeypot_2011_data(frac = 50000, dropDuplicateUsers = False):
         return allData.sample(n = frac)
 
     return allData
-
-def load_mixed_data_pool():
-    dieFreeLiveHardDF = load_die_free_live_hard_data(dropDuplicateUsers=True)
-    honeypot2011DF = load_honeypot_2011_data(dropDuplicateUsers=True)
-
-    return dieFreeLiveHardDF.append(honeypot2011DF, ignore_index=True)
