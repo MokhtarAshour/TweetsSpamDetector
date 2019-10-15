@@ -13,7 +13,7 @@ from tqdm import tqdm
 tqdm.pandas(desc="progress-bar", file=sys.stdout)
 
 print("Loading data " + time.ctime())
-allData = dataset_loader.load_honeypot_2011_data(dropDuplicateUsers=True)
+allData = dataset_loader.load_die_free_live_hard_data(dropDuplicateUsers=True)
 print("Finished Loading data " + time.ctime())
 
 # examine the class distribution
@@ -28,7 +28,7 @@ y = allData.label
 
 # split X and y into training and testing sets
 from sklearn.model_selection import train_test_split
-X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.6)
+X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.8)
 
 X_train = tweets_preprocessing.labelizeTweets(X_train, 'TRAIN')
 X_test = tweets_preprocessing.labelizeTweets(X_test, 'TEST')
@@ -54,11 +54,11 @@ train_vecs_w2v = tweets_preprocessing.build_tweet_scaled_vec(X_train, tweet_w2v,
 test_vecs_w2v = tweets_preprocessing.build_tweet_scaled_vec(X_test, tweet_w2v, tfidf, n_dim)
 
 # Classification
-# from sklearn.linear_model import LogisticRegression
-# classifier = LogisticRegression()
+from sklearn.linear_model import LogisticRegression
+classifier = LogisticRegression(solver='sag', verbose=2)
 
-from sklearn.ensemble import RandomForestClassifier
-classifier = RandomForestClassifier(n_estimators=100)
+# from sklearn.ensemble import RandomForestClassifier
+# classifier = RandomForestClassifier(n_estimators=100)
 
 # from sklearn.ensemble import AdaBoostClassifier
 # classifier = AdaBoostClassifier(algorithm='SAMME.R', base_estimator=None,

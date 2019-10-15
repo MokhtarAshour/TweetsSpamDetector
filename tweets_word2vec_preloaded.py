@@ -17,7 +17,7 @@ from sklearn.model_selection import train_test_split
 from sklearn.feature_extraction.text import TfidfVectorizer
 
 print("Loading data " + time.ctime())
-allData = dataset_loader.load_honeypot_2011_data(dropDuplicateUsers=True)
+allData = dataset_loader.load_honeypot_2011_data()
 print("Finished Loading data " + time.ctime())
 
 # examine the class distribution
@@ -33,7 +33,7 @@ y = allData.label
 
 # split X and y into training and testing sets
 from sklearn.model_selection import train_test_split
-X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.6)
+X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.2)
 
 X_train = tweets_preprocessing.labelizeTweets(X_train, 'TRAIN')
 X_test = tweets_preprocessing.labelizeTweets(X_test, 'TEST')
@@ -60,8 +60,11 @@ test_vecs_w2v = tweets_preprocessing.build_tweet_scaled_vec(X_test, word2vec_mod
 #model_selection.best_clf_params(train_vecs_w2v, np.array(y_train))
 
 print("Training " + time.ctime())
-from sklearn.ensemble import RandomForestClassifier
-classifier = RandomForestClassifier(n_estimators=200, max_features='sqrt')
+# from sklearn.ensemble import RandomForestClassifier
+# classifier = RandomForestClassifier(n_estimators=200, max_features='sqrt')
+
+from sklearn.linear_model import LogisticRegression
+classifier = LogisticRegression(solver='sag', verbose=2)
 
 classifier.fit(train_vecs_w2v, y_train)
 print("Finished Training " + time.ctime())

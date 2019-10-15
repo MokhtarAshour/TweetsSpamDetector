@@ -16,7 +16,7 @@ from sklearn.model_selection import train_test_split
 from sklearn.feature_extraction.text import TfidfVectorizer
 
 print("Loading data " + time.ctime())
-allData = dataset_loader.load_honeypot_2011_data(dropDuplicateUsers=True)
+allData = dataset_loader.load_honeypot_2011_data()
 print("Finished Loading data " + time.ctime())
 
 # examine the class distribution
@@ -32,14 +32,14 @@ y = allData.label
 
 # split X and y into training and testing sets
 from sklearn.model_selection import train_test_split
-X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.6)
+X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.2)
 
 X_train = tweets_preprocessing.labelizeTweets(X_train, 'TRAIN')
 X_test = tweets_preprocessing.labelizeTweets(X_test, 'TEST')
 print("Finished Preprocessing data " + time.ctime())
 
 # loading glove model for tweets
-n_dim = 25
+n_dim = 200
 print("Loading glove model for tweets " + time.ctime())
 from gensim.scripts.glove2word2vec import glove2word2vec
 #glove_input_file = str.format("C:/Per/Study/MS Thesis/Datasets/glove.twitter.27B/glove.twitter.27B.{0}d.txt", n_dim)
